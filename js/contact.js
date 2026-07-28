@@ -9,6 +9,7 @@
 3. Init Menu
 4. Init Header Search
 5. Init Google Map
+6. Error Helpers
 
 
 ******************************/
@@ -41,9 +42,9 @@ $(document).ready(function()
 		setHeader();
 	});
 
-	initMenu();
-	initHeaderSearch();
-	initGoogleMap();
+	safeInit('menu', initMenu);
+	safeInit('header search', initHeaderSearch);
+	safeInit('google map', initGoogleMap);
 
 	/* 
 
@@ -143,6 +144,18 @@ $(document).ready(function()
 
 	function initGoogleMap()
 	{
+		if(!hasDependency('google.maps', typeof google !== 'undefined' && !!google.maps))
+		{
+			return;
+		}
+
+		var mapContainer = document.getElementById('map');
+		if(!mapContainer)
+		{
+			console.error('Yummy: no element with id "map" was found, the map is not rendered.');
+			return;
+		}
+
 		var myLatlng = new google.maps.LatLng(38.877434, -77.094214);
     	var mapOptions = 
     	{
@@ -335,7 +348,7 @@ $(document).ready(function()
     	}
 
     	// Initialize a map with options
-    	map = new google.maps.Map(document.getElementById('map'), mapOptions);
+    	map = new google.maps.Map(mapContainer, mapOptions);
 
     	var contentString = '<div id="content">'+
             '<div id="siteNotice">'+
@@ -371,6 +384,37 @@ $(document).ready(function()
 				map.setCenter(myLatlng);
 			}, 1400);
 		});
+	}
+
+	/* 
+
+	6. Error Helpers
+
+	*/
+
+	/* Runs an initializer in isolation so a failure in one feature does not
+	prevent the remaining features from being initialized */
+	function safeInit(name, init)
+	{
+		try
+		{
+			init();
+		}
+		catch(err)
+		{
+			console.error('Yummy: failed to initialize ' + name + '.', err);
+		}
+	}
+
+	function hasDependency(name, isLoaded)
+	{
+		if(!isLoaded)
+		{
+			console.error('Yummy: "' + name + '" is not loaded, features depending on it are disabled.');
+			return false;
+		}
+
+		return true;
 	}
 
 });

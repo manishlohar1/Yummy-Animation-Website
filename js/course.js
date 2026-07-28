@@ -11,6 +11,7 @@
 5. Init Tabs
 6. Init Accordions
 7. Init Dropdowns
+8. Error Helpers
 
 
 ******************************/
@@ -42,11 +43,11 @@ $(document).ready(function()
 		setHeader();
 	});
 
-	initMenu();
-	initHeaderSearch();
-	initTabs();
-	initAccordions();
-	initDropdowns();
+	safeInit('menu', initMenu);
+	safeInit('header search', initHeaderSearch);
+	safeInit('tabs', initTabs);
+	safeInit('accordions', initAccordions);
+	safeInit('dropdowns', initDropdowns);
 
 	/* 
 
@@ -279,6 +280,37 @@ $(document).ready(function()
 				}
 			});
 		}
+	}
+
+	/* 
+
+	8. Error Helpers
+
+	*/
+
+	/* Runs an initializer in isolation so a failure in one feature does not
+	prevent the remaining features from being initialized */
+	function safeInit(name, init)
+	{
+		try
+		{
+			init();
+		}
+		catch(err)
+		{
+			console.error('Yummy: failed to initialize ' + name + '.', err);
+		}
+	}
+
+	function hasDependency(name, isLoaded)
+	{
+		if(!isLoaded)
+		{
+			console.error('Yummy: "' + name + '" is not loaded, features depending on it are disabled.');
+			return false;
+		}
+
+		return true;
 	}
 
 });

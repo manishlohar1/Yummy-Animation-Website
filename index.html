@@ -844,11 +844,20 @@
 <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
 
 <script>
-  AOS.init();
+  if (typeof AOS === 'undefined') {
+    console.error('Yummy: "aos" is not loaded, scroll animations are disabled.');
+  } else {
+    AOS.init();
+  }
 </script>
 
 <script type="text/javascript">
-    $(document).on('ready', function() {
+    $(document).ready(function() {
+      if (typeof $.fn.slick !== 'function') {
+        console.error('Yummy: "slick" is not loaded, the carousels are disabled.');
+        return;
+      }
+
       $(".regular").slick({
         dots:true,
         infinite:true,
