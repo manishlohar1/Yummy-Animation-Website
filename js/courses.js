@@ -9,6 +9,7 @@
 3. Init Menu
 4. Init Header Search
 5. Init Colorbox
+6. Error Helpers
 
 
 ******************************/
@@ -40,9 +41,9 @@ $(document).ready(function()
 		setHeader();
 	});
 
-	initMenu();
-	initHeaderSearch();
-	initColorbox();
+	safeInit('menu', initMenu);
+	safeInit('header search', initHeaderSearch);
+	safeInit('colorbox', initColorbox);
 
 	/* 
 
@@ -144,6 +145,11 @@ $(document).ready(function()
 	{
 		if($('.gallery_item').length)
 		{
+			if(!hasDependency('colorbox', typeof $.fn.colorbox === 'function'))
+			{
+				return;
+			}
+
 			$('.colorbox').colorbox(
 			{
 				rel:'colorbox',
@@ -151,6 +157,37 @@ $(document).ready(function()
 				maxWidth: '90%'
 			});
 		}
+	}
+
+	/* 
+
+	6. Error Helpers
+
+	*/
+
+	/* Runs an initializer in isolation so a failure in one feature does not
+	prevent the remaining features from being initialized */
+	function safeInit(name, init)
+	{
+		try
+		{
+			init();
+		}
+		catch(err)
+		{
+			console.error('Yummy: failed to initialize ' + name + '.', err);
+		}
+	}
+
+	function hasDependency(name, isLoaded)
+	{
+		if(!isLoaded)
+		{
+			console.error('Yummy: "' + name + '" is not loaded, features depending on it are disabled.');
+			return false;
+		}
+
+		return true;
 	}
 
 });

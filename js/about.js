@@ -12,6 +12,7 @@
 6. Init Video
 7. Initialize Milestones
 8. Init Partners Slider
+9. Error Helpers
 
 
 ******************************/
@@ -30,7 +31,7 @@ $(document).ready(function()
 	var menuActive = false;
 	var menu = $('.menu');
 	var burger = $('.hamburger');
-	var ctrl = new ScrollMagic.Controller();
+	var ctrl = hasDependency('ScrollMagic', typeof ScrollMagic !== 'undefined') ? new ScrollMagic.Controller() : null;
 
 	setHeader();
 
@@ -44,12 +45,12 @@ $(document).ready(function()
 		setHeader();
 	});
 
-	initMenu();
-	initHeaderSearch();
-	initAccordions();
-	initVideo();
-	initMilestones();
-	initPartnersSlider();
+	safeInit('menu', initMenu);
+	safeInit('header search', initHeaderSearch);
+	safeInit('accordions', initAccordions);
+	safeInit('video', initVideo);
+	safeInit('milestones', initMilestones);
+	safeInit('partners slider', initPartnersSlider);
 
 	/* 
 
@@ -220,6 +221,11 @@ $(document).ready(function()
 
 	function initVideo()
 	{
+		if(!hasDependency('colorbox', typeof $.fn.colorbox === 'function'))
+		{
+			return;
+		}
+
 		$(".vimeo").colorbox(
 		{
 			iframe:true,
@@ -239,6 +245,11 @@ $(document).ready(function()
 	{
 		if($('.milestone_counter').length)
 		{
+			if(!ctrl || !hasDependency('TweenMax', typeof TweenMax !== 'undefined'))
+			{
+				return;
+			}
+
 			var milestoneItems = $('.milestone_counter');
 
 	    	milestoneItems.each(function(i)
@@ -277,7 +288,11 @@ $(document).ready(function()
 						ease: Circ.easeOut, 
 						onUpdate:function()
 						{
-							document.getElementsByClassName('milestone_counter')[i].innerHTML = signBefore + counter.value + signAfter;
+							var target = document.getElementsByClassName('milestone_counter')[i];
+							if(target)
+							{
+								target.innerHTML = signBefore + counter.value + signAfter;
+							}
 						}
 		    		});
 		    	})
@@ -296,6 +311,11 @@ $(document).ready(function()
 	{
 		if($('.partners_slider').length)
 		{
+			if(!hasDependency('owl.carousel', typeof $.fn.owlCarousel === 'function'))
+			{
+				return;
+			}
+
 			var partnersSlider = $('.partners_slider');
 			partnersSlider.owlCarousel(
 			{
@@ -329,6 +349,37 @@ $(document).ready(function()
 				}
 			});
 		}
+	}
+
+	/* 
+
+	9. Error Helpers
+
+	*/
+
+	/* Runs an initializer in isolation so a failure in one feature does not
+	prevent the remaining features from being initialized */
+	function safeInit(name, init)
+	{
+		try
+		{
+			init();
+		}
+		catch(err)
+		{
+			console.error('Yummy: failed to initialize ' + name + '.', err);
+		}
+	}
+
+	function hasDependency(name, isLoaded)
+	{
+		if(!isLoaded)
+		{
+			console.error('Yummy: "' + name + '" is not loaded, features depending on it are disabled.');
+			return false;
+		}
+
+		return true;
 	}
 
 });

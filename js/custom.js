@@ -10,6 +10,7 @@
 4. Init Header Search
 5. Init Home Slider
 6. Initialize Milestones
+7. Error Helpers
 
 
 ******************************/
@@ -28,7 +29,7 @@ $(document).ready(function()
 	var menuActive = false;
 	var menu = $('.menu');
 	var burger = $('.hamburger');
-	var ctrl = new ScrollMagic.Controller();
+	var ctrl = hasDependency('ScrollMagic', typeof ScrollMagic !== 'undefined') ? new ScrollMagic.Controller() : null;
 
 	setHeader();
 
@@ -42,10 +43,10 @@ $(document).ready(function()
 		setHeader();
 	});
 
-	initMenu();
-	initHeaderSearch();
-	initHomeSlider();
-	initMilestones();
+	safeInit('menu', initMenu);
+	safeInit('header search', initHeaderSearch);
+	safeInit('home slider', initHomeSlider);
+	safeInit('milestones', initMilestones);
 
 	/* 
 
@@ -147,6 +148,11 @@ $(document).ready(function()
 	{
 		if($('.home_slider').length)
 		{
+			if(!hasDependency('owl.carousel', typeof $.fn.owlCarousel === 'function'))
+			{
+				return;
+			}
+
 			var homeSlider = $('.home_slider');
 			homeSlider.owlCarousel(
 			{
@@ -188,6 +194,11 @@ $(document).ready(function()
 	{
 		if($('.milestone_counter').length)
 		{
+			if(!ctrl || !hasDependency('TweenMax', typeof TweenMax !== 'undefined'))
+			{
+				return;
+			}
+
 			var milestoneItems = $('.milestone_counter');
 
 	    	milestoneItems.each(function(i)
@@ -226,13 +237,48 @@ $(document).ready(function()
 						ease: Circ.easeOut, 
 						onUpdate:function()
 						{
-							document.getElementsByClassName('milestone_counter')[i].innerHTML = signBefore + counter.value + signAfter;
+							var target = document.getElementsByClassName('milestone_counter')[i];
+							if(target)
+							{
+								target.innerHTML = signBefore + counter.value + signAfter;
+							}
 						}
 		    		});
 		    	})
 			    .addTo(ctrl);
 	    	});
 		}
+	}
+
+	/* 
+
+	7. Error Helpers
+
+	*/
+
+	/* Runs an initializer in isolation so a failure in one feature does not
+	prevent the remaining features from being initialized */
+	function safeInit(name, init)
+	{
+		try
+		{
+			init();
+		}
+		catch(err)
+		{
+			console.error('Yummy: failed to initialize ' + name + '.', err);
+		}
+	}
+
+	function hasDependency(name, isLoaded)
+	{
+		if(!isLoaded)
+		{
+			console.error('Yummy: "' + name + '" is not loaded, features depending on it are disabled.');
+			return false;
+		}
+
+		return true;
 	}
 
 });
